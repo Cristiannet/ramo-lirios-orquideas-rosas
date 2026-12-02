@@ -1,6 +1,6 @@
 # Ascii Flower Bouquet
 
-A spinning 3D flower bouquet that runs right in your terminal. Daisies, tulips, a paper wrap with a ribbon, baby's breath, sparkles, and floating hearts. All drawn with text characters.
+A spinning 3D flower bouquet that runs right in your terminal. Purple lilies, orchids, roses, a paper wrap with a ribbon, baby's breath, sparkles, and floating hearts. All drawn with text characters.
 
 Saw it on TikTok? This is the code.
 
@@ -41,7 +41,7 @@ Open `bouquet3d.py` and change the values at the top:
 | `NUM_HEARTS` | How many hearts float in the background |
 | `FPS` | Frame rate |
 
-You can also swap the color lists (`PINK`, `RED`, `PURPLE`, etc.) to change the flowers. They're 256-color terminal codes.
+You can also swap the color lists (`PINK`, `RED`, `PURPLE`, `ORCHID`, etc.) to change the flowers. They're 256-color terminal codes. The `BOUQUET` list sets the type, color and size of each flower.
 
 ## How it works
 

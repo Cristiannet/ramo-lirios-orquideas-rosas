@@ -15,11 +15,10 @@ NUM_HEARTS = 18
 WHITE = [244, 248, 251, 254, 255, 231]
 PINK = [125, 162, 168, 205, 211, 218, 225]
 RED = [52, 88, 124, 160, 196, 203]
-PURPLE = [54, 91, 97, 134, 140, 183]
-YELLOW = [136, 178, 214, 220, 226, 229]
-ORANGE = [130, 166, 202, 208, 214, 216]
+PURPLE = [91, 92, 98, 134, 135, 141, 183]
+ORCHID = [169, 175, 212, 218, 219, 225]
+MAGENTA = [53, 89, 126, 163, 199, 206]
 GOLD_CENTER = [94, 136, 178, 214, 220]
-DARK_CENTER = [52, 58, 94, 130, 136]
 GREENS = [22, 28, 28, 34, 35, 71, 77, 114]
 PAPER = [101, 144, 187, 223, 230, 231]
 RIBBON = [88, 125, 161, 197, 204, 211]
@@ -34,15 +33,18 @@ _L = (-0.45, 0.6, 0.66)
 _n = math.sqrt(sum(v * v for v in _L))
 LX, LY, LZ = (v / _n for v in _L)
 
-DISC_TYPES = [
-    (WHITE, GOLD_CENTER, 13),
-    (PINK, GOLD_CENTER, 8),
-    (RED, DARK_CENTER, 6),
-    (PURPLE, GOLD_CENTER, 7),
-    (YELLOW, DARK_CENTER, 12),
-    (ORANGE, DARK_CENTER, 9),
+# (tipo de flor, color, radio). El primero queda en la punta del ramo.
+BOUQUET = [
+    ("rose", RED, 0.145),
+    ("lily", PURPLE, 0.170),
+    ("orchid", ORCHID, 0.160),
+    ("lily", PURPLE, 0.170),
+    ("rose", PINK, 0.140),
+    ("orchid", WHITE, 0.160),
+    ("lily", PURPLE, 0.170),
+    ("rose", RED, 0.145),
+    ("orchid", ORCHID, 0.160),
 ]
-TULIP_COLORS = [RED, PINK, YELLOW]
 
 
 def norm(v):
@@ -69,8 +71,8 @@ def build_scene():
     pts = []
     neck = (0.0, -0.12, 0.0)
 
-    C, D = (0.0, 0.12, 0.0), 0.64
-    N = 10
+    C, D = (0.0, 0.12, 0.0), 0.68
+    N = len(BOUQUET)
     golden = math.pi * (3 - math.sqrt(5))
     heads = []
     for i in range(N):
@@ -80,9 +82,7 @@ def build_scene():
         pos = add(C, d, D * rnd.uniform(0.92, 1.05))
         heads.append((pos, norm(d)))
 
-    tulip_slots = {3, 8}
     flowers = []
-    disc_i = 0
     for idx, (pos, axis) in enumerate(heads):
         base = add(pos, axis, -0.03)
         for j in range(70):
@@ -91,15 +91,8 @@ def build_scene():
                  base[2] + (neck[2] - base[2]) * t)
             pts.append((p[0], p[1], p[2], axis[0], 0.0, axis[2], GREENS, -0.15, True, None))
 
-        if idx in tulip_slots:
-            n_t = len([k for k in tulip_slots if k < idx])
-            flowers.append((pos, "tulip", TULIP_COLORS[n_t % len(TULIP_COLORS)], None, 0,
-                            0.11, rnd.uniform(0, 6.28)))
-        else:
-            petals, center, n_pet = DISC_TYPES[disc_i % len(DISC_TYPES)]
-            disc_i += 1
-            flowers.append((pos, "disc", petals, center, n_pet,
-                            rnd.uniform(0.12, 0.14), rnd.uniform(0, 6.28)))
+        kind, pal, R = BOUQUET[idx]
+        flowers.append((pos, kind, pal, R, rnd.uniform(0, 6.28)))
 
     for i in range(8):
         a = (i + 0.4) / 8 * 2 * math.pi
@@ -186,6 +179,115 @@ def build_scene():
     return pts, flowers, babies, sparkles
 
 
+def shade(b, pal, chars=PETAL_SHADE):
+    b = min(0.999, max(0.0, b))
+    return chars[int(b * len(chars))], pal[int(b * len(pal))]
+
+
+def lily_cell(dx, dy, rot, pal, light):
+    """Seis petalos en punta, con nervadura, pecas y estambres."""
+    s = math.hypot(dx, dy)
+    ph = math.atan2(-dy, dx) + rot
+    step = math.pi / 3
+
+    # estambres: filamentos claros con la punta dorada
+    k = math.floor(ph / step)
+    d = ph - (k + 0.5) * step
+    across = abs(s * math.sin(d))
+    if k % 2 == 0 and math.cos(d) > 0:
+        if math.hypot(s - 0.50, across) < 0.09:
+            return "@", 220, 0.07
+        if s < 0.46 and across < 0.045:
+            return ":", 229, 0.06
+    if s < 0.13:
+        return "o", 148, 0.05
+
+    k = round(ph / step)
+    d = ph - k * step
+    wide = k % 2 == 0
+    length, width = (1.05, 0.34) if wide else (0.95, 0.24)
+    along, across = s * math.cos(d), s * math.sin(d)
+    t = along / length
+    if t > 1.0:
+        return None
+    half = width * math.sin(math.pi * max(0.0, t) ** 0.8) + 0.04
+    if abs(across) > half:
+        return None
+    b = 0.50 + light + 0.15 * s + (0.0 if wide else -0.15)
+    if abs(across) < 0.05 and t > 0.2:
+        ch, color = shade(b + 0.35, pal)
+        return "=", color, 0.02
+    if 0.18 < s < 0.45 and math.sin(23 * dx) * math.sin(19 * dy) > 0.55:
+        return "·", 225, 0.025
+    ch, color = shade(b - (0.2 if abs(across) > half - 0.07 else 0.0), pal)
+    return ch, color, 0.02 * (1 - s)
+
+
+def orchid_cell(dx, dy, rot, pal, light):
+    """Orquidea Phalaenopsis: sepalos, dos petalos anchos y labelo."""
+    tilt = 0.18 * math.sin(rot)
+    c, s = math.cos(tilt), math.sin(tilt)
+    x, y = dx * c - dy * s, dx * s + dy * c
+    ax = abs(x)
+
+    def ellipse(cx, cy, rx, ry, turn=0.0, px=x):
+        ex, ey = px - cx, y - cy
+        ct, st = math.cos(turn), math.sin(turn)
+        u, v = ex * ct + ey * st, -ex * st + ey * ct
+        return math.hypot(u / rx, v / ry)
+
+    # columna y labelo, por delante de todo
+    if ellipse(0.0, 0.02, 0.11, 0.13) <= 1.0:
+        return "@", 231, 0.08
+    if ellipse(0.0, 0.22, 0.12, 0.11) <= 1.0:
+        return "o", 220, 0.07
+    lip = min(ellipse(0.0, 0.46, 0.19, 0.27), ellipse(0.17, 0.24, 0.13, 0.13, px=ax))
+    if lip <= 1.0:
+        ch, color = shade(0.65 + light - 0.2 * lip, MAGENTA)
+        return ch, color, 0.06
+
+    # petalos laterales (anchos y redondeados)
+    r = ellipse(0.55, -0.14, 0.49, 0.40, -0.15, ax)
+    layer = 0.03
+    if r > 1.0:
+        # sepalo superior y dos inferiores
+        r = min(ellipse(0.0, -0.58, 0.28, 0.45), ellipse(0.38, 0.52, 0.22, 0.46, -0.6, ax))
+        layer = 0.01
+        if r > 1.0:
+            return None
+    b = 0.60 + light + 0.20 * r - (0.18 if r > 0.82 else 0.0)
+    vein = abs(math.sin(7 * math.atan2(y, ax + 0.001))) < 0.22 and 0.2 < math.hypot(x, y) < 0.75
+    ch, color = shade(b, pal)
+    if vein:
+        return ":", MAGENTA[4], layer
+    return ch, color, layer
+
+
+def rose_cell(dx, dy, rot, pal, light):
+    """Rosa: capas de petalos enrolladas en espiral."""
+    s = math.hypot(dx, dy)
+    ph = math.atan2(dy, dx) + rot
+    edge = 0.90 + 0.10 * abs(math.cos(2.5 * ph))
+    if s > edge:
+        return None
+    turn = (s * 3.1 - ph / (2 * math.pi)) % 1.0
+    b = 0.50 + light + 0.10 * s
+    if s < 0.14:
+        ch, color = shade(b - 0.1, pal)
+        return "@", color, 0.07
+    if turn < 0.24:
+        ch, color = shade(b - 0.42, pal)
+        return ":", color, 0.05 * (1 - s)
+    if turn > 0.72:
+        ch, color = shade(b + 0.30, pal)
+        return "@" if s < 0.6 else "%", color, 0.06 * (1 - s)
+    ch, color = shade(b, pal)
+    return ch, color, 0.05 * (1 - s)
+
+
+FLOWER_SHAPES = {"lily": lily_cell, "orchid": orchid_cell, "rose": rose_cell}
+
+
 def update_hearts(hearts, dt):
     while len(hearts) < NUM_HEARTS:
         hearts.append([random.random(), 1.0 + random.random(), random.uniform(0.03, 0.08),
@@ -257,48 +359,22 @@ def render(scene, t, cols, rows, hearts):
             ch = override or SHADE[int(b * len(SHADE))]
         plot(col, row, zt, ch, pal[int(b * len(pal))])
 
-    for (x, y, z), kind, pal, cpal, n_pet, R, seed in flowers:
+    for (x, y, z), kind, pal, R, seed in flowers:
         fx, fy, zt, f = project_f(x, y, z)
         rx, ry = R * f * sx_scale, R * f * scale
         dim = -0.4 * (1 - min(1.0, max(0.0, (zt + 0.6) / 1.2)))
         rot = seed + ang * 0.7
-        for row in range(int(fy - ry) - 1, int(fy + ry) + 2):
+        cell = FLOWER_SHAPES[kind]
+        for row in range(int(fy - 1.15 * ry) - 1, int(fy + 1.15 * ry) + 2):
             dy = (row + 0.5 - fy) / ry
-            for col in range(int(fx - rx) - 1, int(fx + rx) + 2):
+            for col in range(int(fx - 1.15 * rx) - 1, int(fx + 1.15 * rx) + 2):
                 dx = (col + 0.5 - fx) / rx
-                if kind == "disc":
-                    s = math.sqrt(dx * dx + dy * dy)
-                    if s > 1.0:
-                        continue
-                    if s < 0.3:
-                        b = 0.55 - 0.35 * dx - 0.35 * dy + dim
-                        b = min(0.999, max(0.0, b))
-                        plot(col, row, zt + 0.06, "@" if s < 0.17 else "o", cpal[int(b * len(cpal))])
-                        continue
-                    ph = math.atan2(dy, dx)
-                    reach = 0.32 + 0.68 * abs(math.cos(n_pet * (ph + rot) / 2)) ** 0.7
-                    if s > reach:
-                        continue
-                    edge = -0.22 if s > reach - 0.14 else 0.0
-                    b = 0.62 - 0.22 * dx - 0.28 * dy + 0.12 * s + edge + dim
-                    b = min(0.999, max(0.0, b))
-                    plot(col, row, zt + 0.04 * (1 - s),
-                         PETAL_SHADE[int(b * len(PETAL_SHADE))], pal[int(b * len(pal))])
-                else:
-                    v = (1 - dy) / 2
-                    if v < 0 or v > 1:
-                        continue
-                    hw = 0.62 * math.sin(math.pi * 0.5 * min(1.0, v * 1.5 + 0.05))
-                    if hw <= 0 or abs(dx) > hw:
-                        continue
-                    xn = dx / hw
-                    if v > 0.72 + 0.28 * math.cos(1.5 * math.pi * xn) ** 2:
-                        continue
-                    seam = -0.25 if abs(abs(xn) - 0.33) < 0.12 and v > 0.3 else 0.0
-                    b = 0.55 - 0.3 * xn + 0.1 * v + seam + dim
-                    b = min(0.999, max(0.0, b))
-                    plot(col, row, zt + 0.03,
-                         PETAL_SHADE[int(b * len(PETAL_SHADE))], pal[int(b * len(pal))])
+                hit = cell(dx, dy, rot, pal, 0.10 + 0.5 * dim - 0.10 * dx - 0.14 * dy)
+                if hit:
+                    ch, color, depth = hit
+                    plot(col, row, zt + depth, ch, color)
+                elif cell(dx * 0.86, dy * 0.86, rot, pal, 0.0):
+                    plot(col, row, zt - 0.01, " ", 0)
 
     for x, y, z, phase in babies:
         col, row, zt = project(x, y, z)
