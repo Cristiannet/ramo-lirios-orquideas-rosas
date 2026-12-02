@@ -15,6 +15,7 @@
 // Versión web de bouquet3d.py (c) 2026 Alish Sharma, licencia MIT (ver LICENSE).
 const SPIN_SPEED = 0.6, TILT = 0.30, CAM_DIST = 4.0, NUM_HEARTS = 18, PIVOT_Y = 0.2;
 const MESSAGE = new URLSearchParams(location.search).get("msg") || "para la flor más linda del mundo";
+const GREETING = "¡Feliz cumpleaños, Val!";
 const CAT = [" /\\_/\\ ", "( ^.^ )", " >   < "];
 
 const WHITE = [244,248,251,254,255,231], PINK = [125,162,168,205,211,218,225];
@@ -217,7 +218,7 @@ function resize() {
 function render(t) {
   const chars = new Array(rows * cols), colors = new Array(rows * cols);
   const z = new Float64Array(rows * cols).fill(-1e9);
-  const viewRows = rows - 5;
+  const viewRows = rows - 6;
   const scale = Math.max(1, Math.min((viewRows - 2) / 1.5, (cols - 2) / 2.7));
   const sxScale = scale * 2, cx = cols / 2;
   const cy = 1 + 0.82 * scale + Math.max(0, (viewRows - 2 - 1.5 * scale) / 2);
@@ -283,6 +284,7 @@ function render(t) {
       }
     });
   };
+  text(GREETING, rows - 3, i => MSG_COLORS[(i + Math.floor(t*6)) % MSG_COLORS.length]);
   text(MESSAGE, rows - 2, i => MSG_COLORS[(i + Math.floor(t*6)) % MSG_COLORS.length]);
   CAT.forEach((line, i) => text(line, viewRows + i, () => 218));
 

@@ -9,6 +9,7 @@ FPS = 24
 SPIN_SPEED = 0.6
 TILT = 0.30
 CAM_DIST = 4.0
+GREETING = "¡Feliz cumpleaños, Val!"
 MESSAGE = "para la flor más linda del mundo"
 CAT = [" /\\_/\\ ", "( ^.^ )", " >   < "]
 NUM_HEARTS = 18
@@ -305,7 +306,7 @@ def render(scene, t, cols, rows, hearts):
     colors = [[0] * cols for _ in range(rows)]
     zbuf = [[-1e9] * cols for _ in range(rows)]
 
-    view_rows = rows - 4
+    view_rows = rows - 5
     scale = max(1.0, min((view_rows - 2) / 1.45, (cols - 2) / 2.7))
     sx_scale = scale * 2.0
     cx = cols / 2
@@ -402,6 +403,7 @@ def render(scene, t, cols, rows, hearts):
     for i, line in enumerate(CAT):
         text(line, view_rows + i, lambda _: 218)
     shift = int(t * 6)
+    text(GREETING, rows - 2, lambda i: MSG_COLORS[(i + shift) % len(MSG_COLORS)])
     text(MESSAGE, rows - 1, lambda i: MSG_COLORS[(i + shift) % len(MSG_COLORS)])
 
     lines = []
