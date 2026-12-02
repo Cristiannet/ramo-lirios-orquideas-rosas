@@ -9,7 +9,8 @@ FPS = 24
 SPIN_SPEED = 0.6
 TILT = 0.30
 CAM_DIST = 4.0
-MESSAGE = "for you ♥"
+MESSAGE = "para la flor más linda del mundo"
+CAT = [" /\\_/\\ ", "( ^.^ )", " >   < "]
 NUM_HEARTS = 18
 
 WHITE = [244, 248, 251, 254, 255, 231]
@@ -304,7 +305,7 @@ def render(scene, t, cols, rows, hearts):
     colors = [[0] * cols for _ in range(rows)]
     zbuf = [[-1e9] * cols for _ in range(rows)]
 
-    view_rows = rows - 2
+    view_rows = rows - 4
     scale = max(1.0, min((view_rows - 2) / 1.45, (cols - 2) / 2.7))
     sx_scale = scale * 2.0
     cx = cols / 2
@@ -391,19 +392,17 @@ def render(scene, t, cols, rows, hearts):
         elif tw > 0.0:
             plot(col, row, zt, "·", 218)
 
-    mrow = rows - 2
-    start = max(0, (cols - len(MESSAGE)) // 2)
+    def text(line, row, color_at):
+        start = max(0, (cols - len(line)) // 2)
+        for i, ch in enumerate(line):
+            if start + i < cols:
+                chars[row][start + i] = ch
+                colors[row][start + i] = color_at(i)
+
+    for i, line in enumerate(CAT):
+        text(line, view_rows + i, lambda _: 218)
     shift = int(t * 6)
-    for i, ch in enumerate(MESSAGE):
-        if start + i < cols:
-            chars[mrow][start + i] = ch
-            colors[mrow][start + i] = MSG_COLORS[(i + shift) % len(MSG_COLORS)]
-    hint = "@alishsharma on tiktok!"
-    hstart = max(0, (cols - len(hint)) // 2)
-    for i, ch in enumerate(hint):
-        if hstart + i < cols:
-            chars[rows - 1][hstart + i] = ch
-            colors[rows - 1][hstart + i] = 238
+    text(MESSAGE, rows - 1, lambda i: MSG_COLORS[(i + shift) % len(MSG_COLORS)])
 
     lines = []
     for r in range(rows):
